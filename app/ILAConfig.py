@@ -37,6 +37,7 @@ class ClockSource(IntEnum):
     EXT_INPUT = 1            # external clk input
     AUX_PLL_FREE = 2         # additional PLL with free frequency
     DESIGN_PLL_DERIVED = 3   # PLL output from your design
+    DUT_INPUT = 4            # existing DUT input signal used directly as clk (no PLL)
 
 def get_files_with_extension(directory_path, extension, rekursiv=False):
     if rekursiv:
@@ -674,7 +675,7 @@ class ILAConfig:
     def search_DUT_port(self, line):
         reset_signals = ["reset", "rst", "res"]
         clk_signals = ["clk", "clock"]
-        match_port = re.search(r'^\s*((?:input|output|inout))\s+(\[\d+:\d+\])?\s*(.+)\s*;', line)
+        match_port = re.search(r'^\s*((?:input|output|inout))\s+(?:signed\s+)?(\[\d+:\d+\])?\s*(.+)\s*;', line)
         if match_port:
             self.ports_DUT.append(self.string_to_dic(match_port))
             if "input" == self.ports_DUT[-1]["Signal_type"]:
@@ -692,9 +693,13 @@ class ILAConfig:
         match2 = re.search(r"\(\* ila = 1'h1 \*\)", line)
         if match or match2:
             self.analyse_signal = True              
-        match_signal = re.search(r'^\s*((?:reg|wire))\s+(\[\d+:\d+\])?\s*(.+)\s*;', line)
+        match_signal = re.search(r'^\s*((?:reg|wire))\s+(?:signed\s+)?(\[\d+:\d+\])?\s*(.+)\s*;', line)
         if match_signal:
-            match_false = re.search(r'(_\d+_)|\[\d+:\d+\]', match_signal.group(3))
+            # Skip yosys auto-generated names (_123_) and arrays.
+            # Only test the last hierarchy component to avoid false positives
+            sig_full_name = match_signal.group(3).strip()
+            match_false = re.fullmatch(r'_\d+_', sig_full_name.split('.')[-1]) or \
+                re.search(r'\[\d+:\d+\]', sig_full_name)
             if not match_false:
                 self.SUT_signals.append(self.string_to_dic(match_signal))
         return 
@@ -1063,6 +1068,8 @@ class ILAConfig:
                 selection = int(response)
 
                 if selection == 1 or selection == 2:
+                    if selection == 1:
+                        self.clk_state = ClockSource.DUT_INPUT
                     while True:
                         response = self.choose_external_clk()
                         if response == 'p':
@@ -1554,7 +1561,7 @@ class ILAConfig:
         end_comment_SUT = "// __Place~for~SUT~ends__"
         instance_of_dut = self.SUT_top_name + " DUT ("
         assign_clk = ""
-        if (self.clk_state == ClockSource.AUX_PLL_FREE):
+        if self.clk_state in (ClockSource.AUX_PLL_FREE, ClockSource.DUT_INPUT):
             assign_clk = "assign ILA_clk_src = " + self.clk_name + ";" + os.linesep
             assign_clk += "assign DUT_clk = " + self.clk_name + ";" + os.linesep
         if not (self.clk_state == ClockSource.DESIGN_PLL_DERIVED):
