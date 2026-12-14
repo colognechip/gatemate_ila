@@ -675,7 +675,7 @@ class ILAConfig:
     def search_DUT_port(self, line):
         reset_signals = ["reset", "rst", "res"]
         clk_signals = ["clk", "clock"]
-        match_port = re.search(r'^\s*((?:input|output|inout))\s+(\[\d+:\d+\])?\s*(.+)\s*;', line)
+        match_port = re.search(r'^\s*((?:input|output|inout))\s+(?:signed\s+)?(\[\d+:\d+\])?\s*(.+)\s*;', line)
         if match_port:
             self.ports_DUT.append(self.string_to_dic(match_port))
             if "input" == self.ports_DUT[-1]["Signal_type"]:
@@ -693,9 +693,13 @@ class ILAConfig:
         match2 = re.search(r"\(\* ila = 1'h1 \*\)", line)
         if match or match2:
             self.analyse_signal = True              
-        match_signal = re.search(r'^\s*((?:reg|wire))\s+(\[\d+:\d+\])?\s*(.+)\s*;', line)
+        match_signal = re.search(r'^\s*((?:reg|wire))\s+(?:signed\s+)?(\[\d+:\d+\])?\s*(.+)\s*;', line)
         if match_signal:
-            match_false = re.search(r'(_\d+_)|\[\d+:\d+\]', match_signal.group(3))
+            # Skip yosys auto-generated names (_123_) and arrays.
+            # Only test the last hierarchy component to avoid false positives
+            sig_full_name = match_signal.group(3).strip()
+            match_false = re.fullmatch(r'_\d+_', sig_full_name.split('.')[-1]) or \
+                re.search(r'\[\d+:\d+\]', sig_full_name)
             if not match_false:
                 self.SUT_signals.append(self.string_to_dic(match_signal))
         return 
