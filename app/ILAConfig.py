@@ -697,7 +697,7 @@ class ILAConfig:
         if match_signal:
             # Skip yosys auto-generated names (_123_) and arrays.
             # Only test the last hierarchy component to avoid false positives
-            sig_full_name = match_signal.group(3).strip()
+            sig_full_name = match_signal.group(3).split('=')[0].strip()
             match_false = re.fullmatch(r'_\d+_', sig_full_name.split('.')[-1]) or \
                 re.search(r'\[\d+:\d+\]', sig_full_name)
             if not match_false:
