@@ -444,7 +444,7 @@ USE_NEXTPNR = True
 The sampling frequency sets the delay between stored samples and observed trigger actions. The ILA has been successfully tested with sampling frequencies exceeding 200 MHz. You can achieve the maximum sampling frequency by reducing the number of samples to be stored.
 
 #### Use an external CLK input signal
-If the signals of the DUT to be analyzed are clocked with an external CLK signal, it is recommended to choose this frequency as the analysis frequency as well, so that both clocks have the same timing. 
+If the signals of the DUT to be analyzed are clocked with an external CLK signal, it is recommended to choose this frequency as the analysis frequency as well, so that both clocks have the same timing. In this mode no additional PLL is used, the ILA and the DUT share the same clock net.
 #### Use an additional PLL
 
 If the signals to be analyzed are clocked at different frequencies, it is advisable to instantiate an additional PLL for the analysis.
@@ -650,6 +650,8 @@ The frequency is defined in MHz as a floating-point value. The default value is 
 With the parameter `-d` you can set the phase shift of the sampling frequency `0 = 0°, 1 = 90°, 2 = 180° and 3 = 270°`. By default, the phase shift of the sampling frequency is set to `2 = 180°`.
 When evaluating the captured samples, it must be taken into account that each PLL has its own digitally controlled oscillator (DCO), which oscillates independently. The exact sampling point can therefore vary within the period of a selected sampling frequency. However, the user is able to shift the sampling frequency by 90, 180 or 270 degrees in order to shift the sampling point. 
 For example: A sampling frequency of 80 MHz results in a period of 12.5 ns. The sample point can be shifted in four 3.125 ns steps. 
+
+The phase shift is only available when the ILA uses its own PLL (clock option 2, "Use an additional PLL"). If an existing DUT clock input is selected (option 1), no PLL is instantiated and the ILA samples synchronously on the DUT clock edge (0°); -d has no effect.
 
 #### Optimize DUT
 
